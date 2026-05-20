@@ -93,10 +93,12 @@ func TestScannerSubprogress(t *testing.T) {
 				Done:    2,
 				Total:   8,
 				Message: "Stage org.osbuild.rpm",
+				Summary: "Verify, and install RPM packages",
 				SubProgress: &osbuild.Progress{
 					Done:    4,
 					Total:   16,
 					Message: "Stage org.osbuild.rpm",
+					Summary: "Verify, and install RPM packages",
 				},
 			},
 		},
@@ -246,4 +248,15 @@ func TestScannerValidationFailure(t *testing.T) {
 		},
 		Title: "JSON Schema validation failed",
 	}, res)
+}
+
+func TestScannerSummaryFallback(t *testing.T) {
+	input := `{"message": "Starting module org.osbuild.noop", "context": {"origin": "osbuild.monitor", "pipeline": {"name": "build", "stage": {"name": "org.osbuild.noop", "id": "abc123"}}, "id": "ctx1"}, "progress": {"total": 1, "done": 0, "progress": {"total": 1, "done": 0}}}`
+
+	scanner := osbuild.NewStatusScanner(bytes.NewBufferString(input))
+	st, err := scanner.Status()
+	assert.NoError(t, err)
+	assert.NotNil(t, st.Progress.SubProgress)
+	assert.Equal(t, "org.osbuild.noop", st.Progress.SubProgress.Summary)
+	assert.Equal(t, "Stage org.osbuild.noop", st.Progress.SubProgress.Message)
 }
