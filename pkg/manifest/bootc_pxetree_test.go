@@ -93,6 +93,15 @@ func assertCommonPXEStages(t *testing.T, kernelVersion string, stages []*osbuild
 
 }
 
+func TestBootcPXETreeGetTarFilesIsSorted(t *testing.T) {
+	pxeTreePipeline := makeFakeBootcPXETreePipeline("5.14.0-1.el9.x86_64")
+	for i := 0; i < 50; i++ {
+		files := pxeTreePipeline.GetTarFiles()
+		assert.True(t, slices.IsSorted(files),
+			"GetTarFiles() must return a sorted slice for stable manifest checksums, got: %v", files)
+	}
+}
+
 func TestBootcPXETreeSquashfs(t *testing.T) {
 	kernelVersion := "5.14.0-611.4.1.el9_7.x86_64"
 	pxeTreePipeline := makeFakeBootcPXETreePipeline(kernelVersion)

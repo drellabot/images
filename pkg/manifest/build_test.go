@@ -350,6 +350,63 @@ func TestNewBootstrap(t *testing.T) {
 	assert.Equal(t, bootstrapIf, mf.pipelines[0])
 }
 
+func TestBuildFromContainerCopyFilesFromIsDeterministic(t *testing.T) {
+	copyFilesFrom := map[string][]string{
+		"pipeline-a": {"/usr/lib/a/", "/usr/lib/b/"},
+		"pipeline-b": {"/etc/config/"},
+		"pipeline-c": {"/opt/data/"},
+	}
+
+	for i := 0; i < 50; i++ {
+		mf := New()
+		runner := &runner.Linux{}
+		opts := &BuildOptions{
+			DisableSELinux: true,
+			CopyFilesFrom: copyFilesFrom,
+		}
+		buildIf := NewBuildFromContainer(&mf, runner, nil, opts)
+		build := buildIf.(*BuildrootFromContainer)
+		build.containerSpecs = fakeContainerSpecs
+
+		pipeline, err := build.serialize()
+		require.NoError(t, err)
+
+		var copyStageInputNames []string
+		for _, stage := range pipeline.Stages {
+			if stage.Type == "org.osbuild.copy" {
+				opts := stage.Options.(*osbuild.CopyStageOptions)
+				if len(opts.Paths) > 0 {
+					copyStageInputNames = append(copyStageInputNames, opts.Paths[0].From)
+				}
+			}
+		}
+
+		assert.True(t, len(copyStageInputNames) > 0, "expected copy stages from copyFilesFrom")
+
+		if i > 0 {
+			firstMf := New()
+			firstBuildIf := NewBuildFromContainer(&firstMf, runner, nil, opts)
+			firstBuild := firstBuildIf.(*BuildrootFromContainer)
+			firstBuild.containerSpecs = fakeContainerSpecs
+			firstPipeline, err := firstBuild.serialize()
+			require.NoError(t, err)
+
+			var firstCopyInputNames []string
+			for _, stage := range firstPipeline.Stages {
+				if stage.Type == "org.osbuild.copy" {
+					opts := stage.Options.(*osbuild.CopyStageOptions)
+					if len(opts.Paths) > 0 {
+						firstCopyInputNames = append(firstCopyInputNames, opts.Paths[0].From)
+					}
+				}
+			}
+
+			assert.Equal(t, firstCopyInputNames, copyStageInputNames,
+				"copy stages from copyFilesFrom must be in deterministic order")
+		}
+	}
+}
+
 func TestBuildOptionBootstrapForNewBuild(t *testing.T) {
 	mf := New()
 	runner := &runner.Linux{}
