@@ -913,7 +913,9 @@ func imageInstallerImage(t *imageType,
 		return nil, err
 	}
 
+	installerCustomizationsMu.Lock()
 	installerConfig, err := t.getDefaultInstallerConfig()
+	installerCustomizationsMu.Unlock()
 	if err != nil {
 		return nil, err
 	}
