@@ -644,6 +644,203 @@ func TestSubscriptionService(t *testing.T) {
 			expectedDirs:     make([]*fsnode.Directory, 0),
 			expectedServices: []string{serviceFilename},
 		},
+		"disable-repos-only": {
+			subOpts: subscription.ImageOptions{
+				Organization:  "theorg",
+				ActivationKey: "thekey",
+				ServerUrl:     "theserverurl",
+				BaseUrl:       "thebaseurl",
+				Rhc:           false,
+				Insights:      false,
+				DisabledContentSets: []string{
+					"rhel-9-for-x86_64-baseos-rpms",
+					"rhel-9-for-x86_64-appstream-rpms",
+				},
+			},
+			srvcOpts: nil,
+			expectedStage: &osbuild.Stage{
+				Type: stageType,
+				Options: &osbuild.SystemdUnitCreateStageOptions{
+					Filename: serviceFilename,
+					UnitType: unitType,
+					UnitPath: osbuild.UsrUnitPath,
+					Config: osbuild.SystemdUnit{
+						Unit: &osbuild.UnitSection{
+							Description:         serviceDescription,
+							ConditionPathExists: []string{subkeyFilepath},
+							Wants:               serviceWants,
+							After:               serviceAfter,
+						},
+						Service: &osbuild.ServiceSection{
+							Type: osbuild.OneshotServiceType,
+							ExecStart: []string{
+								"/usr/sbin/subscription-manager config --server.hostname 'theserverurl'",
+								`/usr/sbin/subscription-manager register --org="${ORG_ID}" --activationkey="${ACTIVATION_KEY}" --baseurl 'thebaseurl'`,
+								"/usr/sbin/subscription-manager repos --disable='rhel-9-for-x86_64-baseos-rpms' --disable='rhel-9-for-x86_64-appstream-rpms'",
+								"/usr/bin/rm '" + subkeyFilepath + "'",
+							},
+							EnvironmentFile: []string{subkeyFilepath},
+						},
+						Install: &osbuild.InstallSection{
+							WantedBy: serviceWantedBy,
+						},
+					},
+				},
+			},
+			expectedFiles:    []*fsnode.File{mkKeyfile("theorg", "thekey")},
+			expectedDirs:     make([]*fsnode.Directory, 0),
+			expectedServices: []string{serviceFilename},
+		},
+		"enable-and-disable-repos": {
+			subOpts: subscription.ImageOptions{
+				Organization:  "theorg",
+				ActivationKey: "thekey",
+				ServerUrl:     "theserverurl",
+				BaseUrl:       "thebaseurl",
+				Rhc:           false,
+				Insights:      false,
+				DisabledContentSets: []string{
+					"rhel-9-for-x86_64-baseos-rpms",
+					"rhel-9-for-x86_64-appstream-rpms",
+				},
+				ContentSets: []string{
+					"rhel-9-for-x86_64-baseos-eus-rpms",
+					"rhel-9-for-x86_64-appstream-eus-rpms",
+				},
+			},
+			srvcOpts: nil,
+			expectedStage: &osbuild.Stage{
+				Type: stageType,
+				Options: &osbuild.SystemdUnitCreateStageOptions{
+					Filename: serviceFilename,
+					UnitType: unitType,
+					UnitPath: osbuild.UsrUnitPath,
+					Config: osbuild.SystemdUnit{
+						Unit: &osbuild.UnitSection{
+							Description:         serviceDescription,
+							ConditionPathExists: []string{subkeyFilepath},
+							Wants:               serviceWants,
+							After:               serviceAfter,
+						},
+						Service: &osbuild.ServiceSection{
+							Type: osbuild.OneshotServiceType,
+							ExecStart: []string{
+								"/usr/sbin/subscription-manager config --server.hostname 'theserverurl'",
+								`/usr/sbin/subscription-manager register --org="${ORG_ID}" --activationkey="${ACTIVATION_KEY}" --baseurl 'thebaseurl'`,
+								"/usr/sbin/subscription-manager repos --disable='rhel-9-for-x86_64-baseos-rpms' --disable='rhel-9-for-x86_64-appstream-rpms'",
+								"/usr/sbin/subscription-manager repos --enable='rhel-9-for-x86_64-baseos-eus-rpms' --enable='rhel-9-for-x86_64-appstream-eus-rpms'",
+								"/usr/bin/rm '" + subkeyFilepath + "'",
+							},
+							EnvironmentFile: []string{subkeyFilepath},
+						},
+						Install: &osbuild.InstallSection{
+							WantedBy: serviceWantedBy,
+						},
+					},
+				},
+			},
+			expectedFiles:    []*fsnode.File{mkKeyfile("theorg", "thekey")},
+			expectedDirs:     make([]*fsnode.Directory, 0),
+			expectedServices: []string{serviceFilename},
+		},
+		"release-version-only": {
+			subOpts: subscription.ImageOptions{
+				Organization:  "theorg",
+				ActivationKey: "thekey",
+				ServerUrl:     "theserverurl",
+				BaseUrl:       "thebaseurl",
+				Rhc:           false,
+				Insights:      false,
+				Release:       "9.7",
+			},
+			srvcOpts: nil,
+			expectedStage: &osbuild.Stage{
+				Type: stageType,
+				Options: &osbuild.SystemdUnitCreateStageOptions{
+					Filename: serviceFilename,
+					UnitType: unitType,
+					UnitPath: osbuild.UsrUnitPath,
+					Config: osbuild.SystemdUnit{
+						Unit: &osbuild.UnitSection{
+							Description:         serviceDescription,
+							ConditionPathExists: []string{subkeyFilepath},
+							Wants:               serviceWants,
+							After:               serviceAfter,
+						},
+						Service: &osbuild.ServiceSection{
+							Type: osbuild.OneshotServiceType,
+							ExecStart: []string{
+								"/usr/sbin/subscription-manager config --server.hostname 'theserverurl'",
+								`/usr/sbin/subscription-manager register --org="${ORG_ID}" --activationkey="${ACTIVATION_KEY}" --baseurl 'thebaseurl'`,
+								"/usr/sbin/subscription-manager release --set='9.7'",
+								"/usr/bin/rm '" + subkeyFilepath + "'",
+							},
+							EnvironmentFile: []string{subkeyFilepath},
+						},
+						Install: &osbuild.InstallSection{
+							WantedBy: serviceWantedBy,
+						},
+					},
+				},
+			},
+			expectedFiles:    []*fsnode.File{mkKeyfile("theorg", "thekey")},
+			expectedDirs:     make([]*fsnode.Directory, 0),
+			expectedServices: []string{serviceFilename},
+		},
+		"all-features-combined": {
+			subOpts: subscription.ImageOptions{
+				Organization:  "theorg",
+				ActivationKey: "thekey",
+				ServerUrl:     "theserverurl",
+				BaseUrl:       "thebaseurl",
+				Rhc:           false,
+				Insights:      false,
+				Release:       "9.7",
+				DisabledContentSets: []string{
+					"rhel-9-for-x86_64-baseos-rpms",
+					"rhel-9-for-x86_64-appstream-rpms",
+				},
+				ContentSets: []string{
+					"rhel-9-for-x86_64-baseos-eus-rpms",
+					"rhel-9-for-x86_64-appstream-eus-rpms",
+				},
+			},
+			srvcOpts: nil,
+			expectedStage: &osbuild.Stage{
+				Type: stageType,
+				Options: &osbuild.SystemdUnitCreateStageOptions{
+					Filename: serviceFilename,
+					UnitType: unitType,
+					UnitPath: osbuild.UsrUnitPath,
+					Config: osbuild.SystemdUnit{
+						Unit: &osbuild.UnitSection{
+							Description:         serviceDescription,
+							ConditionPathExists: []string{subkeyFilepath},
+							Wants:               serviceWants,
+							After:               serviceAfter,
+						},
+						Service: &osbuild.ServiceSection{
+							Type: osbuild.OneshotServiceType,
+							ExecStart: []string{
+								"/usr/sbin/subscription-manager config --server.hostname 'theserverurl'",
+								`/usr/sbin/subscription-manager register --org="${ORG_ID}" --activationkey="${ACTIVATION_KEY}" --baseurl 'thebaseurl'`,
+								"/usr/sbin/subscription-manager release --set='9.7'",
+								"/usr/sbin/subscription-manager repos --disable='rhel-9-for-x86_64-baseos-rpms' --disable='rhel-9-for-x86_64-appstream-rpms'",
+								"/usr/sbin/subscription-manager repos --enable='rhel-9-for-x86_64-baseos-eus-rpms' --enable='rhel-9-for-x86_64-appstream-eus-rpms'",
+								"/usr/bin/rm '" + subkeyFilepath + "'",
+							},
+							EnvironmentFile: []string{subkeyFilepath},
+						},
+						Install: &osbuild.InstallSection{
+							WantedBy: serviceWantedBy,
+						},
+					},
+				},
+			},
+			expectedFiles:    []*fsnode.File{mkKeyfile("theorg", "thekey")},
+			expectedDirs:     make([]*fsnode.Directory, 0),
+			expectedServices: []string{serviceFilename},
+		},
 		"with-content-sets": {
 			subOpts: subscription.ImageOptions{
 				Organization:  "theorg-iob-etc",

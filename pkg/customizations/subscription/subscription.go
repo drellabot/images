@@ -19,7 +19,9 @@ type ImageOptions struct {
 	TemplateName  string   `json:"template_name"`
 	TemplateUUID  string   `json:"template_uuid"`
 	PatchURL      string   `json:"patch_url"`
-	ContentSets   []string `json:"content_sets"` // List of repo IDs to enable using subscription-manager on first boot
+	ContentSets         []string `json:"content_sets"`          // List of repo IDs to enable using subscription-manager on first boot
+	DisabledContentSets []string `json:"disabled_content_sets"` // List of repo IDs to disable using subscription-manager on first boot
+	Release             string   `json:"release"`               // Release version to set via subscription-manager (e.g., "9.7")
 }
 
 type RHSMStatus string

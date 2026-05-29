@@ -193,6 +193,20 @@ func subscriptionService(
 			}
 		}
 	}
+	// Set release version if specified
+	if subscriptionOptions.Release != "" {
+		commands = append(commands, fmt.Sprintf("/usr/sbin/subscription-manager release --set=%s", shutil.Quote(subscriptionOptions.Release)))
+	}
+
+	// Disable repositories if specified
+	if len(subscriptionOptions.DisabledContentSets) > 0 {
+		disableCmd := "/usr/sbin/subscription-manager repos"
+		for _, contentSet := range subscriptionOptions.DisabledContentSets {
+			disableCmd += fmt.Sprintf(" --disable=%s", shutil.Quote(contentSet))
+		}
+		commands = append(commands, disableCmd)
+	}
+
 	// Enable content sets if specified
 	if len(subscriptionOptions.ContentSets) > 0 {
 		contentSetsCmd := "/usr/sbin/subscription-manager repos"
