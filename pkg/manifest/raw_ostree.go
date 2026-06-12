@@ -85,14 +85,8 @@ func (p *RawOSTreeImage) serialize() (osbuild.Pipeline, error) {
 		}
 		pipeline.AddStage(stage)
 	}
-	if len(buildBootFiles) > 0 {
-		buildInputName := "build-tree"
-		buildCopyInputs := osbuild.NewPipelineTreeInputs(buildInputName, p.build.Name())
-		stage, err := bootFilesCopyStage(buildBootFiles, buildCopyInputs, buildInputName, p.Filename(), pt)
-		if err != nil {
-			return osbuild.Pipeline{}, err
-		}
-		pipeline.AddStage(stage)
+	if err := addBuildBootFilesCopyStage(&pipeline, buildBootFiles, p.build, p.Filename(), pt); err != nil {
+		return osbuild.Pipeline{}, err
 	}
 
 	for _, stage := range osbuild.GenImageFinishStages(pt, p.Filename()) {

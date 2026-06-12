@@ -79,14 +79,8 @@ func (p *RawImage) serialize() (osbuild.Pipeline, error) {
 		}
 		pipeline.AddStage(stage)
 	}
-	if len(buildBootFiles) > 0 {
-		buildInputName := "build-tree"
-		buildCopyInputs := osbuild.NewPipelineTreeInputs(buildInputName, p.build.Name())
-		stage, err := bootFilesCopyStage(buildBootFiles, buildCopyInputs, buildInputName, p.Filename(), pt)
-		if err != nil {
-			return osbuild.Pipeline{}, err
-		}
-		pipeline.AddStage(stage)
+	if err := addBuildBootFilesCopyStage(&pipeline, buildBootFiles, p.build, p.Filename(), pt); err != nil {
+		return osbuild.Pipeline{}, err
 	}
 
 	for _, stage := range osbuild.GenImageFinishStages(pt, p.Filename()) {
@@ -136,6 +130,20 @@ func splitBootFiles(bootFiles []platform.BootFile) (tree, build []platform.BootF
 		}
 	}
 	return tree, build
+}
+
+func addBuildBootFilesCopyStage(pipeline *osbuild.Pipeline, buildBootFiles []platform.BootFile, build Build, filename string, pt *disk.PartitionTable) error {
+	if len(buildBootFiles) == 0 {
+		return nil
+	}
+	buildInputName := "build-tree"
+	buildCopyInputs := osbuild.NewPipelineTreeInputs(buildInputName, build.Name())
+	stage, err := bootFilesCopyStage(buildBootFiles, buildCopyInputs, buildInputName, filename, pt)
+	if err != nil {
+		return err
+	}
+	pipeline.AddStage(stage)
+	return nil
 }
 
 func bootFilesCopyStage(
