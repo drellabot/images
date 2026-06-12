@@ -79,11 +79,9 @@ func (p *RawOSTreeImage) serialize() (osbuild.Pipeline, error) {
 			"ostree-tree": *osbuild.NewOSTreeCheckoutInput("org.osbuild.source", commitChecksum),
 		}
 		srcPrefix := fmt.Sprintf("ostree-tree/%s", commitChecksum)
-		stage, err := bootFilesCopyStage(treeBootFiles, bootCopyInputs, srcPrefix, p.Filename(), pt)
-		if err != nil {
+		if err := addBootFilesCopyStage(&pipeline, treeBootFiles, bootCopyInputs, srcPrefix, p.Filename(), pt); err != nil {
 			return osbuild.Pipeline{}, err
 		}
-		pipeline.AddStage(stage)
 	}
 	if err := addBuildBootFilesCopyStage(&pipeline, buildBootFiles, p.build, p.Filename(), pt); err != nil {
 		return osbuild.Pipeline{}, err

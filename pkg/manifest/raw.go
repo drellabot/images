@@ -70,14 +70,10 @@ func (p *RawImage) serialize() (osbuild.Pipeline, error) {
 	pipeline.AddStage(osbuild.NewCopyStage(copyOptions, copyInputs, copyDevices, copyMounts))
 
 	treeBootFiles, buildBootFiles := splitBootFiles(p.treePipeline.platform.GetBootFiles())
-	if len(treeBootFiles) > 0 {
-		treeInputName := "root-tree"
-		bootCopyInputs := osbuild.NewPipelineTreeInputs(treeInputName, p.treePipeline.Name())
-		stage, err := bootFilesCopyStage(treeBootFiles, bootCopyInputs, treeInputName, p.Filename(), pt)
-		if err != nil {
-			return osbuild.Pipeline{}, err
-		}
-		pipeline.AddStage(stage)
+	treeInputName := "root-tree"
+	bootCopyInputs := osbuild.NewPipelineTreeInputs(treeInputName, p.treePipeline.Name())
+	if err := addBootFilesCopyStage(&pipeline, treeBootFiles, bootCopyInputs, treeInputName, p.Filename(), pt); err != nil {
+		return osbuild.Pipeline{}, err
 	}
 	if err := addBuildBootFilesCopyStage(&pipeline, buildBootFiles, p.build, p.Filename(), pt); err != nil {
 		return osbuild.Pipeline{}, err
@@ -132,18 +128,22 @@ func splitBootFiles(bootFiles []platform.BootFile) (tree, build []platform.BootF
 	return tree, build
 }
 
-func addBuildBootFilesCopyStage(pipeline *osbuild.Pipeline, buildBootFiles []platform.BootFile, build Build, filename string, pt *disk.PartitionTable) error {
-	if len(buildBootFiles) == 0 {
+func addBootFilesCopyStage(pipeline *osbuild.Pipeline, bootFiles []platform.BootFile, inputs osbuild.Inputs, srcPrefix, filename string, pt *disk.PartitionTable) error {
+	if len(bootFiles) == 0 {
 		return nil
 	}
-	buildInputName := "build-tree"
-	buildCopyInputs := osbuild.NewPipelineTreeInputs(buildInputName, build.Name())
-	stage, err := bootFilesCopyStage(buildBootFiles, buildCopyInputs, buildInputName, filename, pt)
+	stage, err := bootFilesCopyStage(bootFiles, inputs, srcPrefix, filename, pt)
 	if err != nil {
 		return err
 	}
 	pipeline.AddStage(stage)
 	return nil
+}
+
+func addBuildBootFilesCopyStage(pipeline *osbuild.Pipeline, buildBootFiles []platform.BootFile, build Build, filename string, pt *disk.PartitionTable) error {
+	buildInputName := "build-tree"
+	buildCopyInputs := osbuild.NewPipelineTreeInputs(buildInputName, build.Name())
+	return addBootFilesCopyStage(pipeline, buildBootFiles, buildCopyInputs, buildInputName, filename, pt)
 }
 
 func bootFilesCopyStage(
